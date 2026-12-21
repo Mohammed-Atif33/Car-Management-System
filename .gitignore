@@ -1,0 +1,51 @@
+
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Java compiled files
+*.class
+
+# Logs
+*.log
+
+# IDE - IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# IDE - Eclipse / STS
+.classpath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+.apt_generated/
+.factorypath
+
+# VS Code
+.vscode/
+
+# NetBeans
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Application configuration containing secrets
+application-local.properties
+application-dev.properties
+
+# Build files
+build/
+.gradle/
