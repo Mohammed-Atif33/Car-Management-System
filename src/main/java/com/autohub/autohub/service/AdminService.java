@@ -1,5 +1,7 @@
 package com.autohub.autohub.service;
 
+import java.util.Optional;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -28,5 +30,16 @@ public class AdminService {
         admin.setRole("ADMIN");
         
         return adminRepository.save(admin);
+    }
+
+    public boolean authenticateAdmin(String username, String rawPassword){
+        Optional<Admin> adminOptional = adminRepository.findByUsername(username);
+
+        if(adminOptional.isEmpty()){
+            return false;
+        }
+
+        Admin admin = adminOptional.get();
+        return passwordEncoder.matches(rawPassword, admin.getPasswordHash());
     }
 }

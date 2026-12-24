@@ -24,6 +24,11 @@ public class SecurityConfig {
                 "/api/cars", "/api/cars/**",
                 "/api/cities", "/api/cities/**"
             ).permitAll()
+            .requestMatchers(
+                HttpMethod.POST,
+                "/api/auth/login"
+            ).permitAll()
+            
             .anyRequest().denyAll()
         );
 
