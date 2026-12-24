@@ -11,15 +11,18 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.autohub.autohub.dto.LoginRequest;
 import com.autohub.autohub.service.AdminService;
+import com.autohub.autohub.service.JwtService;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
     private final AdminService adminService;
+    private final JwtService jwtService;
 
-    public AuthController(AdminService adminService) {
+    public AuthController(AdminService adminService,JwtService jwtService) {
         this.adminService = adminService;
+        this.jwtService = jwtService;
     }
 
     @PostMapping("/login")
@@ -28,12 +31,21 @@ public class AuthController {
 
         if(!authenticated){
             return ResponseEntity
-                    .status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("message", "Invalid username or password"));
+            .status(HttpStatus.UNAUTHORIZED)
+            .body(Map.of("message", "Invalid username or password"));
         }
 
-        return ResponseEntity.ok(Map.of("message", "Login successful"));
+        String token = jwtService.generateToken(
+            request.getUsername(),
+            "ADMIN"
+        );
+
+        return ResponseEntity.ok(
+            Map.of(
+                "message", "Login successful",
+                "tokenType", "Bearer",
+                "token", token
+            )
+        );
     }
-
-
 }

@@ -42,9 +42,9 @@ Thumbs.db
 .env.*
 !.env.example
 
-# Application configuration containing secrets
-application-local.properties
-application-dev.properties
+# Local application configuration and secrets
+/src/main/resources/application.properties
+/src/main/resources/application-local.properties
 
 # Build files
 build/
