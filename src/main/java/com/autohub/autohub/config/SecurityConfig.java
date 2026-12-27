@@ -33,6 +33,13 @@ public class SecurityConfig {
 
             .authorizeHttpRequests(auth -> auth
 
+                // Public frontend resources
+                .requestMatchers(
+                    "/", "/index.html", "/car-details.html",
+                    "/admin-login.html", "/admin-dashboard.html",
+                    "/css/**", "/js/**", "/images/**"
+                ).permitAll()
+
                 // Public GET APIs
                 .requestMatchers(
                     HttpMethod.GET,
@@ -49,7 +56,7 @@ public class SecurityConfig {
                 // Admin-only POST APIs
                 .requestMatchers(
                     HttpMethod.POST,
-                    "/api/cars", "/api/cities"
+                    "/api/cars", "/api/cities", "/api/upload/**"
                 ).hasRole("ADMIN")
 
                 // Admin-only PUT APIs
