@@ -224,6 +224,9 @@ async function initAdmin() {
   const imageFile = document.getElementById("carImageFile");
   const imageUrl = document.getElementById("carImageUrl");
   const imagePreview = document.getElementById("imagePreview");
+  const cityDropdownButton = document.getElementById("carCityDropdownButton");
+  const cityOptions = document.getElementById("carCityOptions");
+  const selectedCityTags = document.getElementById("selectedCarCities");
   let cars = [];
   let cities = [];
 
@@ -267,9 +270,13 @@ async function initAdmin() {
       </tr>`;
     }).join("") || '<tr><td colspan="5">No cars have been added.</td></tr>';
 
-    document.getElementById("carCities").innerHTML = cities.map(city =>
-      `<option value="${city.id}">${escapeHtml(city.cityName)}, ${escapeHtml(city.state)}</option>`
-    ).join("");
+    cityOptions.innerHTML = cities.map(city =>
+      `<label class="city-option">
+        <input type="checkbox" value="${city.id}" aria-label="${escapeHtml(city.cityName)}, ${escapeHtml(city.state)}">
+        <span>${escapeHtml(city.cityName)}, ${escapeHtml(city.state)}</span>
+      </label>`
+    ).join("") || '<span class="city-options-empty">No cities available.</span>';
+    renderSelectedCities();
     document.getElementById("cityList").innerHTML = cities.map(city =>
       `<span class="city-chip">${escapeHtml(city.cityName)} - ${escapeHtml(city.state)}</span>`
     ).join("") || '<span class="city-chip">No cities yet</span>';
@@ -302,15 +309,39 @@ async function initAdmin() {
       imagePreview.className = "image-preview";
     }
     const selectedIds = new Set((car.cities || []).map(city => String(city.id)));
-    [...document.getElementById("carCities").options].forEach(option => {
-      option.selected = selectedIds.has(option.value);
+    cityOptions.querySelectorAll('input[type="checkbox"]').forEach(option => {
+      option.checked = selectedIds.has(option.value);
     });
+    renderSelectedCities();
     document.getElementById("cancelEditButton").hidden = false;
     document.getElementById("car-form").scrollIntoView();
   }
 
+  function getSelectedCityIds() {
+    return [...cityOptions.querySelectorAll('input[type="checkbox"]:checked')]
+      .map(option => Number(option.value));
+  }
+
+  function renderSelectedCities() {
+    const selectedIds = new Set(getSelectedCityIds().map(String));
+    const selectedCities = cities.filter(city => selectedIds.has(String(city.id)));
+    cityDropdownButton.textContent = selectedCities.length
+      ? `${selectedCities.length} ${selectedCities.length === 1 ? "city" : "cities"} selected`
+      : "Select cities";
+    selectedCityTags.innerHTML = selectedCities.map(city =>
+      `<span class="selected-city-tag">
+        ${escapeHtml(city.cityName)}
+        <button type="button" data-remove-city="${city.id}" aria-label="Remove ${escapeHtml(city.cityName)}">&times;</button>
+      </span>`
+    ).join("");
+  }
+
   function resetCarForm() {
     carForm.reset();
+    cityOptions.querySelectorAll('input[type="checkbox"]').forEach(option => {
+      option.checked = false;
+    });
+    renderSelectedCities();
     document.getElementById("carId").value = "";
     document.getElementById("carFormTitle").textContent = "Add car";
     document.getElementById("cancelEditButton").hidden = true;
@@ -319,6 +350,45 @@ async function initAdmin() {
     imagePreview.removeAttribute("src");
     imagePreview.className = "image-preview";
   }
+
+  cityDropdownButton.addEventListener("click", () => {
+    const isExpanded = cityDropdownButton.getAttribute("aria-expanded") === "true";
+    cityDropdownButton.setAttribute("aria-expanded", String(!isExpanded));
+    cityOptions.hidden = isExpanded;
+  });
+
+  cityOptions.addEventListener("change", renderSelectedCities);
+  selectedCityTags.addEventListener("click", event => {
+    const removeButton = event.target.closest("[data-remove-city]");
+    if (!removeButton) return;
+    const checkbox = [...cityOptions.querySelectorAll('input[type="checkbox"]')]
+      .find(option => option.value === removeButton.dataset.removeCity);
+    if (checkbox) {
+      checkbox.checked = false;
+      renderSelectedCities();
+    }
+  });
+
+  document.addEventListener("click", event => {
+    if (!event.target.closest(".city-selector")) {
+      cityOptions.hidden = true;
+      cityDropdownButton.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  cityDropdownButton.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      cityOptions.hidden = true;
+      cityDropdownButton.setAttribute("aria-expanded", "false");
+    }
+  });
+  cityOptions.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      cityOptions.hidden = true;
+      cityDropdownButton.setAttribute("aria-expanded", "false");
+      cityDropdownButton.focus();
+    }
+  });
 
   async function deleteCar(id) {
     const car = cars.find(item => item.id === id);
@@ -379,8 +449,12 @@ async function initAdmin() {
       return;
     }
 
-    const selectedCities = [...document.getElementById("carCities").selectedOptions]
-      .map(option => Number(option.value));
+    const selectedCities = getSelectedCityIds();
+    if (!selectedCities.length) {
+      message.textContent = "Select at least one city for this car.";
+      message.className = "span-two form-message error";
+      return;
+    }
     const payload = {
       name: document.getElementById("carName").value.trim(),
       brand: document.getElementById("carBrand").value.trim(),

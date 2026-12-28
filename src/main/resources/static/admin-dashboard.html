@@ -50,9 +50,18 @@
           <label>Stock<input id="carStock" type="number" min="0" step="1" required></label>
           <label class="span-two">Description<textarea id="carDescription" rows="4"></textarea></label>
           <label class="span-two">Official company website<input id="carCompanyUrl" type="url" placeholder="https://"></label>
-          <label class="span-two">Available cities
-            <select id="carCities" multiple size="5"></select>
-          </label>
+          <div class="span-two city-selector-field">
+            <label id="carCitiesLabel">Available cities</label>
+            <div class="city-selector">
+              <button id="carCityDropdownButton" class="city-dropdown-button" type="button"
+                      aria-expanded="false" aria-controls="carCityOptions">
+                Select cities
+              </button>
+              <div id="carCityOptions" class="city-dropdown-options" role="group"
+                   aria-labelledby="carCitiesLabel" hidden></div>
+            </div>
+            <div id="selectedCarCities" class="selected-city-tags" aria-live="polite"></div>
+          </div>
           <label class="span-two">Car photograph
             <input id="carImageFile" type="file" accept="image/jpeg,image/png,image/webp">
             <input id="carImageUrl" type="hidden">

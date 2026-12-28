@@ -8,26 +8,32 @@
 </head>
 <body data-page="login" class="auth-page">
   <main class="auth-shell">
-    <section class="auth-card">
-      <a class="brand" href="/index.html"><span class="brand-mark">A</span><span>AutoHub</span></a>
-      <div class="auth-heading">
-        <p class="eyebrow">Admin portal</p>
-        <h1>Welcome back</h1>
-      </div>
-      <form id="loginForm" novalidate>
-        <label>Username
-          <input id="username" name="username" autocomplete="username" required>
-        </label>
-        <label>Password
-          <div class="password-field">
-            <input id="password" name="password" type="password" autocomplete="current-password" required>
-            <button id="togglePassword" type="button" aria-label="Show password">Show</button>
-          </div>
-        </label>
-        <div id="loginError" class="form-message error" role="alert"></div>
-        <button id="loginButton" class="button button-primary button-full" type="submit">Log in</button>
-      </form>
-    </section>
+    <header class="auth-header">
+      <a class="brand auth-brand" href="/index.html"><span class="brand-mark">A</span><span>AutoHub</span></a>
+    </header>
+    <div class="auth-main">
+      <a class="auth-home-link" href="/index.html">&larr; Back to Home</a>
+      <section class="auth-card" aria-labelledby="loginTitle">
+        <div class="auth-heading">
+          <p class="auth-kicker">Admin Portal</p>
+          <h1 id="loginTitle">Welcome back</h1>
+          <p class="auth-subtitle">Sign in to manage your vehicle inventory.</p>
+        </div>
+        <form id="loginForm" novalidate>
+          <label>Username
+            <input id="username" name="username" autocomplete="username" required>
+          </label>
+          <label>Password
+            <div class="password-field">
+              <input id="password" name="password" type="password" autocomplete="current-password" required>
+              <button id="togglePassword" type="button" aria-label="Show password">Show</button>
+            </div>
+          </label>
+          <div id="loginError" class="form-message error" role="alert"></div>
+          <button id="loginButton" class="button button-primary button-full" type="submit">Log in</button>
+        </form>
+      </section>
+    </div>
   </main>
   <script src="/js/app.js"></script>
 </body>
