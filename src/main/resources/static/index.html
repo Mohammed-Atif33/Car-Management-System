@@ -7,13 +7,18 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-page="home">
-  <header class="site-header">
+  <header class="site-header" id="top">
     <nav class="nav container" aria-label="Main navigation">
       <a class="brand" href="/index.html" aria-label="AutoHub home">
         <span class="brand-mark">A</span><span>AutoHub</span>
       </a>
-      <div class="nav-actions">
+      <button id="navToggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="primaryNavigation" aria-label="Open navigation">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="nav-actions" id="primaryNavigation">
+        <a class="nav-link" href="#top">Home</a>
         <a class="nav-link" href="#cars">Explore Cars</a>
+        <a class="nav-link" href="#how-it-works">How it works</a>
         <a class="button button-small button-outline" href="/admin-login.html">Admin Login</a>
       </div>
     </nav>
@@ -21,13 +26,18 @@
 
   <main>
     <section class="hero">
-      <div class="container hero-inner">
-        <div>
-          <p class="eyebrow">Find the right drive</p>
-          <h1>Discover cars built for your journey.</h1>
-          <p class="hero-copy">Browse trusted brands, compare prices and find availability in your city.</p>
+      <div class="container hero-layout">
+        <div class="hero-copy-wrap">
+          <p class="eyebrow">AutoHub · Car discovery</p>
+          <h1>Find Your Perfect Drive.</h1>
+          <p class="hero-copy">Discover cars, explore availability and find your next journey.</p>
+          <a class="button button-accent" href="#cars">Explore cars <span aria-hidden="true">→</span></a>
         </div>
-        <div class="hero-badge"><strong>Curated</strong><span>Car inventory</span></div>
+        <div class="hero-image">
+          <img src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&amp;fit=crop&amp;w=1400&amp;q=85"
+               alt="Premium car on the road" fetchpriority="high" onerror="this.hidden=true">
+          <div class="hero-image-caption"><span class="hero-caption-mark">A</span><span>Make room for the next journey.</span></div>
+        </div>
       </div>
     </section>
 
@@ -35,25 +45,43 @@
       <div class="container">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">Explore</p>
-            <h2>Available cars</h2>
+            <p class="eyebrow">The collection</p>
+            <h2>Explore available cars</h2>
           </div>
+          <p class="section-intro">Browse the current inventory and check availability by city.</p>
         </div>
 
         <div class="filters" aria-label="Car filters">
           <label class="search-field">
             <span class="sr-only">Search cars</span>
-            <input id="searchInput" type="search" placeholder="Search by name or brand">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="searchInput" type="search" placeholder="Search by car name or brand">
           </label>
-          <label>
+          <label class="city-filter">
             <span class="sr-only">Filter by city</span>
             <select id="cityFilter">
               <option value="">All Cities</option>
             </select>
           </label>
+          <button id="clearFilters" class="button button-outline clear-filters" type="button">Clear filters</button>
         </div>
 
-        <div id="carGrid" class="car-grid" aria-live="polite"></div>
+        <p id="catalogResults" class="results-summary" aria-live="polite"></p>
+        <div id="carGrid" class="car-grid" aria-live="polite" aria-busy="true"></div>
+      </div>
+    </section>
+
+    <section class="how-section" id="how-it-works">
+      <div class="container">
+        <div class="section-heading">
+          <div><p class="eyebrow">A clearer search</p><h2>Find the right fit, simply.</h2></div>
+          <p class="section-intro">Use the information in each listing to decide what works for you.</p>
+        </div>
+        <div class="how-grid">
+          <article class="how-card"><span class="how-number">01</span><h3>Explore</h3><p>Search cars by name or brand across the current inventory.</p></article>
+          <article class="how-card"><span class="how-number">02</span><h3>Compare</h3><p>Review pricing, stock and vehicle details in one place.</p></article>
+          <article class="how-card"><span class="how-number">03</span><h3>Check availability</h3><p>Filter listings by the cities where each car is available.</p></article>
+        </div>
       </div>
     </section>
   </main>
@@ -61,7 +89,8 @@
   <footer class="footer">
     <div class="container footer-inner">
       <a class="brand brand-light" href="/index.html"><span class="brand-mark">A</span><span>AutoHub</span></a>
-      <p>Connecting drivers with their next car.</p>
+      <p>Explore the cars currently listed on AutoHub.</p>
+      <a href="#top">Back to top ↑</a>
     </div>
   </footer>
   <script src="/js/app.js"></script>

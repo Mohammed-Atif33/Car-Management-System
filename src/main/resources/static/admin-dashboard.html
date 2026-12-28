@@ -9,32 +9,42 @@
 <body data-page="admin">
   <div class="admin-layout">
     <aside class="sidebar">
-      <a class="brand brand-light" href="/index.html"><span class="brand-mark">A</span><span>AutoHub</span></a>
-      <nav class="sidebar-nav" aria-label="Admin navigation">
+      <div class="sidebar-heading">
+        <a class="brand brand-light" href="/index.html"><span class="brand-mark">A</span><span>AutoHub</span></a>
+        <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="adminNav" aria-label="Open dashboard navigation">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+      <nav id="adminNav" class="sidebar-nav" aria-label="Admin navigation">
         <a class="active" href="#overview">Overview</a>
         <a href="#inventory">Inventory</a>
         <a href="#car-form">Add Car</a>
         <a href="#cities">Cities</a>
       </nav>
-      <button id="logoutButton" class="button button-ghost" type="button">Log out</button>
+      <button id="logoutButton" class="button button-ghost logout-button" type="button">Log out</button>
     </aside>
     <main class="admin-main">
       <header class="admin-header">
-        <div><p class="eyebrow">Administration</p><h1>Dashboard</h1></div>
-        <a class="button button-outline" href="/index.html" target="_blank">View website</a>
+        <div><p class="eyebrow">AutoHub administration</p><h1>Inventory overview</h1></div>
+        <a class="button button-outline" href="/index.html" target="_blank" rel="noopener noreferrer">View website</a>
       </header>
 
       <section id="overview" class="stats">
-        <article class="stat-card"><span>Total cars</span><strong id="totalCars">-</strong></article>
-        <article class="stat-card"><span>Predefined cities</span><strong id="totalCities">-</strong></article>
-        <article class="stat-card"><span>Out of stock</span><strong id="outOfStock">-</strong></article>
+        <article class="stat-card"><span>Total cars</span><strong id="totalCars">-</strong><small>Vehicles in inventory</small></article>
+        <article class="stat-card"><span>Cities</span><strong id="totalCities">-</strong><small>Availability locations</small></article>
+        <article class="stat-card"><span>Available units</span><strong id="availableStock">-</strong><small>Across in-stock vehicles</small></article>
+        <article class="stat-card"><span>Out of stock</span><strong id="outOfStock">-</strong><small>Vehicles to review</small></article>
       </section>
 
       <section id="inventory" class="panel">
-        <div class="panel-heading"><h2>Car inventory</h2></div>
+        <div class="panel-heading panel-heading-row">
+          <div><p class="eyebrow">Manage vehicles</p><h2>Car inventory</h2><p id="inventorySummary" class="panel-description"></p></div>
+          <a class="button button-primary" href="#car-form">Add a car <span aria-hidden="true">+</span></a>
+        </div>
+        <div id="dashboardMessage" class="dashboard-message" role="status" aria-live="polite"></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Car</th><th>Brand</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Vehicle</th><th>Brand</th><th>Price</th><th>Stock</th><th>Available cities</th><th>Actions</th></tr></thead>
             <tbody id="inventoryBody"></tbody>
           </table>
         </div>
@@ -52,15 +62,21 @@
           <label class="span-two">Official company website<input id="carCompanyUrl" type="url" placeholder="https://"></label>
           <div class="span-two city-selector-field">
             <label id="carCitiesLabel">Available cities</label>
+            <div id="selectedCarCities" class="selected-city-tags" aria-live="polite"></div>
             <div class="city-selector">
               <button id="carCityDropdownButton" class="city-dropdown-button" type="button"
                       aria-expanded="false" aria-controls="carCityOptions">
                 Select cities
               </button>
               <div id="carCityOptions" class="city-dropdown-options" role="group"
-                   aria-labelledby="carCitiesLabel" hidden></div>
+                   aria-labelledby="carCitiesLabel" hidden>
+                <label class="city-option-search">
+                  <span class="sr-only">Search available cities</span>
+                  <input id="carCitySearch" type="search" placeholder="Search cities">
+                </label>
+                <div id="carCityCheckboxList" class="city-checkbox-list"></div>
+              </div>
             </div>
-            <div id="selectedCarCities" class="selected-city-tags" aria-live="polite"></div>
           </div>
           <label class="span-two">Car photograph
             <input id="carImageFile" type="file" accept="image/jpeg,image/png,image/webp">
@@ -80,9 +96,9 @@
         <form id="cityForm" class="city-form">
           <label>City name<input id="cityName" required></label>
           <label>State<input id="cityState" required></label>
-          <button class="button button-primary" type="submit">Add city</button>
+          <button class="button button-primary" type="submit">Add city <span aria-hidden="true">+</span></button>
         </form>
-        <div id="cityList" class="city-list"></div>
+        <div id="cityList" class="city-list" aria-live="polite"></div>
         <div id="cityMessage" class="form-message" role="alert"></div>
       </section>
     </main>

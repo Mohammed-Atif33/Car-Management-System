@@ -71,26 +71,48 @@ async function initHome() {
   const grid = document.getElementById("carGrid");
   const searchInput = document.getElementById("searchInput");
   const cityFilter = document.getElementById("cityFilter");
+  const clearFiltersButton = document.getElementById("clearFilters");
+  const resultsSummary = document.getElementById("catalogResults");
+  const navToggle = document.getElementById("navToggle");
+  const navActions = document.getElementById("primaryNavigation");
   let allCars = [];
+
+  if (navToggle && navActions) {
+    navToggle.addEventListener("click", () => {
+      const isOpen = navActions.classList.toggle("is-open");
+      navToggle.setAttribute("aria-expanded", String(isOpen));
+      navToggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+    });
+    navActions.querySelectorAll("a").forEach(link => {
+      link.addEventListener("click", () => {
+        navActions.classList.remove("is-open");
+        navToggle.setAttribute("aria-expanded", "false");
+        navToggle.setAttribute("aria-label", "Open navigation");
+      });
+    });
+  }
 
   grid.innerHTML = '<div class="loading">Loading cars...</div>';
 
   try {
     const cities = await apiFetch("/api/cities");
     cityFilter.innerHTML = '<option value="">All Cities</option>' +
-      cities.map(city => `<option value="${city.id}">${escapeHtml(city.cityName)}</option>`).join("");
+      cities.map(city => `<option value="${city.id}">${escapeHtml(city.cityName)}, ${escapeHtml(city.state)}</option>`).join("");
   } catch (error) {
     cityFilter.insertAdjacentHTML("afterend", '<div class="form-message error">Cities could not be loaded.</div>');
   }
 
   async function loadCars() {
     grid.innerHTML = '<div class="loading">Loading cars...</div>';
+    grid.setAttribute("aria-busy", "true");
     const cityId = cityFilter.value;
     try {
       allCars = await apiFetch(cityId ? `/api/cars/city/${encodeURIComponent(cityId)}` : "/api/cars");
       renderCars();
     } catch (error) {
       grid.innerHTML = `<div class="error-state">${escapeHtml(error.message)}</div>`;
+      grid.setAttribute("aria-busy", "false");
+      if (resultsSummary) resultsSummary.textContent = "The inventory could not be loaded.";
     }
   }
 
@@ -104,6 +126,8 @@ async function initHome() {
 
     if (!cars.length) {
       grid.innerHTML = '<div class="empty-state">No cars match your search. Try another name, brand or city.</div>';
+      grid.setAttribute("aria-busy", "false");
+      if (resultsSummary) resultsSummary.textContent = "No vehicles match the current filters.";
       return;
     }
 
@@ -112,7 +136,7 @@ async function initHome() {
       const image = car.imageUrl || placeholderDataUri(car.name);
       return `<article class="car-card">
         <div class="car-card-image">
-          <img src="${escapeHtml(image)}" alt="${escapeHtml(car.name)}" onerror="applyImageFallback(this, '${escapeHtml(car.name).replaceAll("'", "\\'")}')">
+          <img src="${escapeHtml(image)}" alt="${escapeHtml(car.name)}" loading="lazy" onerror="applyImageFallback(this, '${escapeHtml(car.name).replaceAll("'", "\\'")}')">
           <span class="stock-badge ${car.stock <= 0 ? "out" : ""}">${car.stock > 0 ? car.stock + " in stock" : "Out of stock"}</span>
         </div>
         <div class="car-card-body">
@@ -121,16 +145,28 @@ async function initHome() {
           <div class="car-price">${formatPrice(car.price)}</div>
           <div class="city-tags">${names.length ? names.map(name => `<span class="city-tag">${escapeHtml(name)}</span>`).join("") : '<span class="city-tag">Availability pending</span>'}</div>
           <div class="card-actions">
-            <a class="text-link" href="/car-details.html?id=${encodeURIComponent(car.id)}">View Details</a>
-            ${car.companyUrl ? `<a class="text-link" href="${escapeHtml(car.companyUrl)}" target="_blank" rel="noopener noreferrer">Official site</a>` : ""}
+            <a class="button button-small button-outline" href="/car-details.html?id=${encodeURIComponent(car.id)}">View details</a>
+            ${car.companyUrl ? `<a class="text-link" href="${escapeHtml(car.companyUrl)}" target="_blank" rel="noopener noreferrer">Company site</a>` : ""}
           </div>
         </div>
       </article>`;
     }).join("");
+    grid.setAttribute("aria-busy", "false");
+    if (resultsSummary) {
+      resultsSummary.textContent = `${cars.length} ${cars.length === 1 ? "vehicle" : "vehicles"} found`;
+    }
   }
 
   searchInput.addEventListener("input", renderCars);
   cityFilter.addEventListener("change", loadCars);
+  clearFiltersButton.addEventListener("click", async () => {
+    const cityFilterChanged = Boolean(cityFilter.value);
+    searchInput.value = "";
+    cityFilter.value = "";
+    if (cityFilterChanged) await loadCars();
+    else renderCars();
+    searchInput.focus();
+  });
   await loadCars();
 }
 
@@ -138,7 +174,8 @@ async function initDetails() {
   const container = document.getElementById("carDetails");
   const id = new URLSearchParams(window.location.search).get("id");
   if (!id) {
-    container.innerHTML = '<div class="error-state">No car ID was provided.</div>';
+    container.innerHTML = '<div class="error-state">No car ID was provided. Return to the car collection to continue.</div>';
+    container.setAttribute("aria-busy", "false");
     return;
   }
   container.innerHTML = '<div class="loading">Loading car details...</div>';
@@ -156,14 +193,19 @@ async function initDetails() {
         <div class="car-price">${formatPrice(car.price)}</div>
         <p class="details-description">${escapeHtml(car.description || "No description has been provided for this vehicle.")}</p>
         <div class="details-meta">
-          <div><span>Availability</span><strong>${car.stock > 0 ? `${car.stock} in stock` : "Out of stock"}</strong></div>
+          <div><span>Stock availability</span><strong>${car.stock > 0 ? `${car.stock} in stock` : "Out of stock"}</strong></div>
           <div><span>Available cities</span><strong>${names.length ? names.map(escapeHtml).join(", ") : "Availability pending"}</strong></div>
         </div>
-        ${car.companyUrl ? `<a class="button button-primary" href="${escapeHtml(car.companyUrl)}" target="_blank" rel="noopener noreferrer">Visit official website</a>` : ""}
+        <div class="details-actions">
+          <a class="button button-outline" href="/index.html#cars">Back to cars</a>
+          ${car.companyUrl ? `<a class="button button-primary" href="${escapeHtml(car.companyUrl)}" target="_blank" rel="noopener noreferrer">Visit company website</a>` : ""}
+        </div>
       </div>
     </article>`;
+    container.setAttribute("aria-busy", "false");
   } catch (error) {
-    container.innerHTML = `<div class="error-state">${escapeHtml(error.message)}</div>`;
+    container.innerHTML = `<div class="error-state">Car details could not be loaded: ${escapeHtml(error.message)}</div>`;
+    container.setAttribute("aria-busy", "false");
   }
 }
 
@@ -226,9 +268,41 @@ async function initAdmin() {
   const imagePreview = document.getElementById("imagePreview");
   const cityDropdownButton = document.getElementById("carCityDropdownButton");
   const cityOptions = document.getElementById("carCityOptions");
+  const cityCheckboxList = document.getElementById("carCityCheckboxList");
+  const citySearch = document.getElementById("carCitySearch");
   const selectedCityTags = document.getElementById("selectedCarCities");
+  const dashboardMessage = document.getElementById("dashboardMessage");
+  const saveCarButton = document.getElementById("saveCarButton");
+  const sidebar = document.querySelector(".sidebar");
+  const sidebarToggle = document.getElementById("sidebarToggle");
+  const adminNav = document.getElementById("adminNav");
   let cars = [];
   let cities = [];
+  let previewObjectUrl = "";
+
+  function releaseImagePreviewUrl() {
+    if (!previewObjectUrl) return;
+    URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = "";
+  }
+
+  function showDashboardMessage(text, type = "") {
+    dashboardMessage.textContent = text;
+    dashboardMessage.className = `dashboard-message${type ? ` ${type}` : ""}`;
+  }
+
+  function closeSidebarMenu() {
+    sidebar.classList.remove("nav-open");
+    sidebarToggle.setAttribute("aria-expanded", "false");
+    sidebarToggle.setAttribute("aria-label", "Open dashboard navigation");
+  }
+
+  sidebarToggle.addEventListener("click", () => {
+    const isOpen = sidebar.classList.toggle("nav-open");
+    sidebarToggle.setAttribute("aria-expanded", String(isOpen));
+    sidebarToggle.setAttribute("aria-label", isOpen ? "Close dashboard navigation" : "Open dashboard navigation");
+  });
+  adminNav.querySelectorAll("a").forEach(link => link.addEventListener("click", closeSidebarMenu));
 
   document.getElementById("logoutButton").addEventListener("click", () => {
     sessionStorage.removeItem(TOKEN_KEY);
@@ -242,40 +316,67 @@ async function initAdmin() {
         apiFetch("/api/cities")
       ]);
       renderDashboard();
+      return true;
     } catch (error) {
       if (!sessionStorage.getItem(TOKEN_KEY)) {
         window.location.href = "/admin-login.html";
       } else {
         document.getElementById("carFormMessage").textContent = error.message;
+        document.getElementById("carFormMessage").className = "span-two form-message error";
+        showDashboardMessage(error.message, "error");
       }
+      return false;
     }
   }
 
+  function applyCitySearchFilter() {
+    const query = citySearch.value.trim().toLowerCase();
+    cityCheckboxList.querySelectorAll(".city-option").forEach(option => {
+      option.hidden = !option.dataset.citySearch.includes(query);
+    });
+  }
+
   function renderDashboard() {
+    const selectedCityIds = new Set(getSelectedCityIds().map(String));
+    const availableUnits = cars.reduce((total, car) => total + Math.max(0, Number(car.stock) || 0), 0);
+    const stockedCars = cars.filter(car => Number(car.stock) > 0).length;
     document.getElementById("totalCars").textContent = cars.length;
     document.getElementById("totalCities").textContent = cities.length;
-    document.getElementById("outOfStock").textContent = cars.filter(car => car.stock <= 0).length;
+    document.getElementById("availableStock").textContent = availableUnits;
+    document.getElementById("outOfStock").textContent = cars.filter(car => Number(car.stock) <= 0).length;
+    document.getElementById("inventorySummary").textContent =
+      `${stockedCars} of ${cars.length} ${cars.length === 1 ? "vehicle has" : "vehicles have"} stock available.`;
 
     inventoryBody.innerHTML = cars.map(car => {
       const image = car.imageUrl || placeholderDataUri(car.name);
+      const names = cityNames(car);
+      const cityTags = names.length
+        ? `${names.slice(0, 3).map(name => `<span class="city-tag">${escapeHtml(name)}</span>`).join("")}${names.length > 3 ? `<span class="city-tag">+${names.length - 3}</span>` : ""}`
+        : '<span class="city-tag">Not assigned</span>';
       return `<tr>
-        <td><div class="table-car"><img src="${escapeHtml(image)}" alt=""><span>${escapeHtml(car.name)}</span></div></td>
+        <td><div class="table-car"><img src="${escapeHtml(image)}" alt="" onerror="applyImageFallback(this, '${escapeHtml(car.name).replaceAll("'", "\\'")}')"><span>${escapeHtml(car.name)}</span></div></td>
         <td>${escapeHtml(car.brand)}</td>
         <td>${formatPrice(car.price)}</td>
-        <td>${car.stock}</td>
+        <td><span class="stock-value ${car.stock <= 0 ? "out" : ""}">${car.stock > 0 ? `${car.stock} in stock` : "Out of stock"}</span></td>
+        <td><div class="table-city-tags">${cityTags}</div></td>
         <td><div class="table-actions">
           <button class="small-action" type="button" data-edit="${car.id}">Edit</button>
+          <button class="small-action" type="button" data-assign="${car.id}" aria-label="Assign cities to ${escapeHtml(car.name)}">Cities</button>
           <button class="small-action danger" type="button" data-delete="${car.id}">Delete</button>
         </div></td>
       </tr>`;
-    }).join("") || '<tr><td colspan="5">No cars have been added.</td></tr>';
+    }).join("") || '<tr><td colspan="6"><div class="empty-state">No cars have been added yet. Add a vehicle to start your inventory.</div></td></tr>';
 
-    cityOptions.innerHTML = cities.map(city =>
-      `<label class="city-option">
+    cityCheckboxList.innerHTML = cities.map(city =>
+      `<label class="city-option" data-city-search="${escapeHtml(`${city.cityName} ${city.state}`.toLowerCase())}">
         <input type="checkbox" value="${city.id}" aria-label="${escapeHtml(city.cityName)}, ${escapeHtml(city.state)}">
         <span>${escapeHtml(city.cityName)}, ${escapeHtml(city.state)}</span>
       </label>`
     ).join("") || '<span class="city-options-empty">No cities available.</span>';
+    cityCheckboxList.querySelectorAll('input[type="checkbox"]').forEach(option => {
+      option.checked = selectedCityIds.has(option.value);
+    });
+    applyCitySearchFilter();
     renderSelectedCities();
     document.getElementById("cityList").innerHTML = cities.map(city =>
       `<span class="city-chip">${escapeHtml(city.cityName)} - ${escapeHtml(city.state)}</span>`
@@ -284,12 +385,15 @@ async function initAdmin() {
     inventoryBody.querySelectorAll("[data-edit]").forEach(button => {
       button.addEventListener("click", () => startEdit(cars.find(car => car.id === Number(button.dataset.edit))));
     });
+    inventoryBody.querySelectorAll("[data-assign]").forEach(button => {
+      button.addEventListener("click", () => startEdit(cars.find(car => car.id === Number(button.dataset.assign)), true));
+    });
     inventoryBody.querySelectorAll("[data-delete]").forEach(button => {
       button.addEventListener("click", () => deleteCar(Number(button.dataset.delete)));
     });
   }
 
-  function startEdit(car) {
+  function startEdit(car, openCitySelector = false) {
     if (!car) return;
     document.getElementById("carFormTitle").textContent = "Edit car";
     document.getElementById("carId").value = car.id;
@@ -301,6 +405,9 @@ async function initAdmin() {
     document.getElementById("carCompanyUrl").value = car.companyUrl || "";
     imageUrl.value = car.imageUrl || "";
     imageFile.value = "";
+    releaseImagePreviewUrl();
+    citySearch.value = "";
+    applyCitySearchFilter();
     if (car.imageUrl) {
       imagePreview.src = car.imageUrl;
       imagePreview.className = "image-preview visible";
@@ -309,16 +416,21 @@ async function initAdmin() {
       imagePreview.className = "image-preview";
     }
     const selectedIds = new Set((car.cities || []).map(city => String(city.id)));
-    cityOptions.querySelectorAll('input[type="checkbox"]').forEach(option => {
+    cityCheckboxList.querySelectorAll('input[type="checkbox"]').forEach(option => {
       option.checked = selectedIds.has(option.value);
     });
     renderSelectedCities();
     document.getElementById("cancelEditButton").hidden = false;
     document.getElementById("car-form").scrollIntoView();
+    if (openCitySelector) {
+      cityOptions.hidden = false;
+      cityDropdownButton.setAttribute("aria-expanded", "true");
+      citySearch.focus();
+    }
   }
 
   function getSelectedCityIds() {
-    return [...cityOptions.querySelectorAll('input[type="checkbox"]:checked')]
+    return [...cityCheckboxList.querySelectorAll('input[type="checkbox"]:checked')]
       .map(option => Number(option.value));
   }
 
@@ -338,14 +450,20 @@ async function initAdmin() {
 
   function resetCarForm() {
     carForm.reset();
-    cityOptions.querySelectorAll('input[type="checkbox"]').forEach(option => {
+    releaseImagePreviewUrl();
+    cityCheckboxList.querySelectorAll('input[type="checkbox"]').forEach(option => {
       option.checked = false;
     });
+    citySearch.value = "";
+    applyCitySearchFilter();
     renderSelectedCities();
+    cityOptions.hidden = true;
+    cityDropdownButton.setAttribute("aria-expanded", "false");
     document.getElementById("carId").value = "";
     document.getElementById("carFormTitle").textContent = "Add car";
     document.getElementById("cancelEditButton").hidden = true;
     document.getElementById("carFormMessage").textContent = "";
+    document.getElementById("carFormMessage").className = "span-two form-message";
     imageUrl.value = "";
     imagePreview.removeAttribute("src");
     imagePreview.className = "image-preview";
@@ -355,13 +473,15 @@ async function initAdmin() {
     const isExpanded = cityDropdownButton.getAttribute("aria-expanded") === "true";
     cityDropdownButton.setAttribute("aria-expanded", String(!isExpanded));
     cityOptions.hidden = isExpanded;
+    if (!isExpanded) citySearch.focus();
   });
 
-  cityOptions.addEventListener("change", renderSelectedCities);
+  citySearch.addEventListener("input", applyCitySearchFilter);
+  cityCheckboxList.addEventListener("change", renderSelectedCities);
   selectedCityTags.addEventListener("click", event => {
     const removeButton = event.target.closest("[data-remove-city]");
     if (!removeButton) return;
-    const checkbox = [...cityOptions.querySelectorAll('input[type="checkbox"]')]
+    const checkbox = [...cityCheckboxList.querySelectorAll('input[type="checkbox"]')]
       .find(option => option.value === removeButton.dataset.removeCity);
     if (checkbox) {
       checkbox.checked = false;
@@ -370,10 +490,11 @@ async function initAdmin() {
   });
 
   document.addEventListener("click", event => {
-    if (!event.target.closest(".city-selector")) {
+    if (!event.target.closest(".city-selector") && !event.target.closest("[data-assign]")) {
       cityOptions.hidden = true;
       cityDropdownButton.setAttribute("aria-expanded", "false");
     }
+    if (!event.target.closest(".sidebar")) closeSidebarMenu();
   });
 
   cityDropdownButton.addEventListener("keydown", event => {
@@ -395,41 +516,52 @@ async function initAdmin() {
     if (!window.confirm(`Delete ${car?.name || "this car"}? This cannot be undone.`)) return;
     try {
       await apiFetch(`/api/cars/${id}`, { method: "DELETE" });
-      await loadData();
+      if (await loadData()) showDashboardMessage("Vehicle deleted successfully.", "success");
     } catch (error) {
-      alert(error.message);
+      showDashboardMessage(error.message, "error");
     }
   }
 
   imageFile.addEventListener("change", async () => {
     const file = imageFile.files[0];
     if (!file) return;
+    const message = document.getElementById("carFormMessage");
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      document.getElementById("carFormMessage").textContent = "Use a JPG, PNG or WebP image.";
+      message.textContent = "Use a JPG, PNG or WebP image.";
+      message.className = "span-two form-message error";
       imageFile.value = "";
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      document.getElementById("carFormMessage").textContent = "The image must be 5 MB or smaller.";
+      message.textContent = "The image must be 5 MB or smaller.";
+      message.className = "span-two form-message error";
       imageFile.value = "";
       return;
     }
+    releaseImagePreviewUrl();
     const previewUrl = URL.createObjectURL(file);
+    previewObjectUrl = previewUrl;
     imagePreview.src = previewUrl;
     imagePreview.className = "image-preview visible";
-    document.getElementById("carFormMessage").textContent = "Uploading image...";
+    message.textContent = "Image preview ready. Uploading image...";
+    message.className = "span-two form-message is-loading";
     const formData = new FormData();
     formData.append("file", file);
+    imageFile.disabled = true;
+    saveCarButton.disabled = true;
     try {
       const result = await apiFetch("/api/upload/image", { method: "POST", body: formData });
       imageUrl.value = result.secureUrl;
       imagePreview.src = result.secureUrl;
-      document.getElementById("carFormMessage").textContent = "Image uploaded.";
-      document.getElementById("carFormMessage").className = "span-two form-message success";
+      releaseImagePreviewUrl();
+      message.textContent = "Image uploaded and ready to save.";
+      message.className = "span-two form-message success";
     } catch (error) {
-      document.getElementById("carFormMessage").textContent = error.message;
-      document.getElementById("carFormMessage").className = "span-two form-message error";
-      URL.revokeObjectURL(previewUrl);
+      message.textContent = error.message;
+      message.className = "span-two form-message error";
+    } finally {
+      imageFile.disabled = false;
+      saveCarButton.disabled = false;
     }
   });
 
@@ -465,8 +597,9 @@ async function initAdmin() {
       imageUrl: imageUrl.value.trim()
     };
 
-    document.getElementById("saveCarButton").disabled = true;
+    saveCarButton.disabled = true;
     message.textContent = carId ? "Updating car..." : "Saving car...";
+    message.className = "span-two form-message is-loading";
     try {
       let savedCar;
       if (carId) {
@@ -488,15 +621,15 @@ async function initAdmin() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(selectedCities)
       });
+      resetCarForm();
       message.textContent = carId ? "Car updated successfully." : "Car added successfully.";
       message.className = "span-two form-message success";
-      resetCarForm();
       await loadData();
     } catch (error) {
       message.textContent = error.message;
       message.className = "span-two form-message error";
     } finally {
-      document.getElementById("saveCarButton").disabled = false;
+      saveCarButton.disabled = false;
     }
   });
 
@@ -509,6 +642,16 @@ async function initAdmin() {
     const state = document.getElementById("cityState").value.trim();
     if (!cityName || !state) {
       message.textContent = "Enter both city name and state.";
+      message.className = "form-message error";
+      return;
+    }
+    const normalizedCityName = cityName.toLocaleLowerCase();
+    const normalizedState = state.toLocaleLowerCase();
+    if (cities.some(city =>
+      city.cityName.trim().toLocaleLowerCase() === normalizedCityName &&
+      city.state.trim().toLocaleLowerCase() === normalizedState
+    )) {
+      message.textContent = "That city and state are already in the list.";
       message.className = "form-message error";
       return;
     }
